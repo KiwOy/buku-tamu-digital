@@ -1,237 +1,57 @@
-<!DOCTYPE html>
-<html lang="id">
+<!doctype html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-tamu">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Buku Tamu Digital')</title>
-    
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <style>
-        :root {
-            --sidebar-width: 250px;
-            --sidebar-bg: #6366f1;
-            --sidebar-hover: #4f46e5;
-        }
 
-        body {
-            background-color: #f8f9fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+    {{-- Judul halaman, bisa dibuat dinamis nanti --}}
+    <title>Buku Tamu Digital</title>
 
-        .wrapper {
-            display: flex;
-            min-height: 100vh;
-        }
+    {{-- PENTING: Ini adalah cara yang benar untuk memuat CSS dan JS --}}
+    {{-- di project Laravel yang menggunakan Vite. --}}
+    @vite(['resources/css/app.scss', 'resources/js/app.js'])
 
-        /* Sidebar */
-        .sidebar {
-            width: var(--sidebar-width);
-            background: var(--sidebar-bg);
-            color: white;
-            position: fixed;
-            top: 0;
-            left: 0;
-            height: 100vh;
-            overflow-y: auto;
-            transition: all 0.3s;
-            z-index: 1000;
-        }
-
-        .sidebar-brand {
-            padding: 1.5rem 1rem;
-            font-size: 1.25rem;
-            font-weight: 600;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .sidebar-menu {
-            padding: 1rem 0;
-        }
-
-        .sidebar-menu-item {
-            padding: 0.75rem 1.25rem;
-            color: rgba(255, 255, 255, 0.8);
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            transition: all 0.2s;
-            margin: 0.25rem 0.5rem;
-            border-radius: 0.5rem;
-        }
-
-        .sidebar-menu-item:hover,
-        .sidebar-menu-item.active {
-            background: var(--sidebar-hover);
-            color: white;
-        }
-
-        .sidebar-menu-item i {
-            width: 20px;
-            text-align: center;
-        }
-
-        /* Main Content */
-        .main-content {
-            margin-left: var(--sidebar-width);
-            width: calc(100% - var(--sidebar-width));
-            min-height: 100vh;
-            background: #f8f9fa;
-        }
-
-        /* User Dropdown */
-        .user-dropdown {
-            position: absolute;
-            bottom: 1rem;
-            left: 0;
-            right: 0;
-            padding: 0 0.5rem;
-        }
-
-        .user-dropdown-btn {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.75rem 1rem;
-            background: rgba(255, 255, 255, 0.1);
-            border: none;
-            color: white;
-            border-radius: 0.5rem;
-            width: 100%;
-            text-align: left;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .user-dropdown-btn:hover {
-            background: rgba(255, 255, 255, 0.15);
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .sidebar {
-                margin-left: calc(var(--sidebar-width) * -1);
-            }
-
-            .sidebar.active {
-                margin-left: 0;
-            }
-
-            .main-content {
-                margin-left: 0;
-                width: 100%;
-            }
-
-            .mobile-menu-btn {
-                display: block !important;
-            }
-        }
-
-        .mobile-menu-btn {
-            display: none;
-            position: fixed;
-            bottom: 1rem;
-            right: 1rem;
-            z-index: 999;
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            background: var(--sidebar-bg);
-            color: white;
-            border: none;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-    </style>
-
-    @stack('styles')
 </head>
-<body>
-    <div class="wrapper">
-        <!-- Sidebar -->
-        <aside class="sidebar" id="sidebar">
-            <div class="sidebar-brand">
-                <i class="fas fa-book"></i>
-                Buku Tamu Digital
-            </div>
-
-            <nav class="sidebar-menu">
-                <a href="{{ route('admin.dashboard') }}" class="sidebar-menu-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                    <i class="fas fa-home"></i>
-                    Dashboard
+<body class="bg-light">
+    <div id="app">
+        {{-- Navbar (Menu Navigasi Atas) menggunakan Bootstrap --}}
+        <nav class="navbar navbar-expand-md navbar-dark bg-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand" href="{{ url('/') }}">
+                    Buku Tamu Digital
                 </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
 
-                <a href="{{ route('admin.events.index') }}" class="sidebar-menu-item {{ request()->routeIs('admin.events.*') ? 'active' : '' }}">
-                    <i class="fas fa-calendar"></i>
-                    Kelola Event
-                </a>
-
-                <a href="{{ route('admin.guests.index') }}" class="sidebar-menu-item {{ request()->routeIs('admin.guests.*') ? 'active' : '' }}">
-                    <i class="fas fa-users"></i>
-                    Kelola Data Tamu
-                </a>
-
-                <a href="#" class="sidebar-menu-item">
-                    <i class="fas fa-chart-line"></i>
-                    Monitoring Kehadiran
-                </a>
-            </nav>
-
-            <!-- User Dropdown -->
-            <div class="user-dropdown">
-                <div class="dropdown">
-                    <button class="user-dropdown-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        <i class="fas fa-user-circle fa-lg"></i>
-                        <span>{{ Auth::user()->name ?? 'User' }}</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end w-100">
-                        <li>
-                            <a class="dropdown-item" href="#">
-                                <i class="fas fa-user-cog me-2"></i> Profile
-                            </a>
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    <!-- Menu Navigasi Sebelah Kiri -->
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            {{-- Link ke halaman utama daftar tamu --}}
+                            <a class="nav-link" href="{{ route('tamu.home') }}">Daftar Tamu</a>
                         </li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <form action="{{ route('logout') }}" method="POST">
-                                @csrf
-                                <button type="submit" class="dropdown-item text-danger">
-                                    <i class="fas fa-sign-out-alt me-2"></i> Logout
-                                </button>
-                            </form>
+                        <li class="nav-item">
+                            {{-- Link ke halaman admin --}}
+                            <a class="nav-link" href="{{ url('/admin') }}">Halaman Admin</a>
                         </li>
                     </ul>
                 </div>
             </div>
-        </aside>
+        </nav>
 
-        <!-- Main Content -->
-        <main class="main-content">
+        {{-- Konten utama dari setiap halaman akan dimuat di sini --}}
+        <main class="container py-4">
             @yield('content')
         </main>
 
-        <!-- Mobile Menu Button -->
-        <button class="mobile-menu-btn" id="mobileMenuBtn">
-            <i class="fas fa-bars"></i>
-        </button>
+        {{-- Footer Sederhana --}}
+        <footer class="footer mt-auto py-3 bg-white border-top">
+            <div class="container">
+                <span class="text-muted">© {{ date('Y') }} Buku Tamu Digital.</span>
+            </div>
+        </footer>
     </div>
-
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <script>
-        // Mobile menu toggle
-        document.getElementById('mobileMenuBtn')?.addEventListener('click', function() {
-            document.getElementById('sidebar').classList.toggle('active');
-        });
-    </script>
-
-    @stack('scripts')
 </body>
 </html>
