@@ -14,10 +14,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',
-        'phone',
-        'company',
-        'address',
+        'role',  // 'admin', 'client', 'superadmin'
         'is_active',
     ];
 
@@ -29,37 +26,32 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
     }
 
-    // Helper methods
-    public function isSuperAdmin(): bool
+    /**
+     * ✅ Cek apakah user adalah Admin/EO
+     */
+    public function isAdmin(): bool
     {
-        return $this->role === 'super_admin';
+        return $this->role === 'admin';
     }
 
-    public function isEventOrganizer(): bool
+    /**
+     * ✅ Cek apakah user adalah Superadmin
+     */
+    public function isSuperadmin(): bool
     {
-        return $this->role === 'event_organizer';
+        return $this->role === 'superadmin';
     }
 
+    /**
+     * ✅ Cek apakah user adalah Client
+     */
     public function isClient(): bool
     {
         return $this->role === 'client';
-    }
-
-    // Relationships - Event yang dibuat oleh EO
-    public function events()
-    {
-        return $this->hasMany(Event::class, 'user_id');
-    }
-
-    // Relationships - Event yang dimiliki oleh Client
-    public function clientEvents()
-    {
-        return $this->hasMany(Event::class, 'client_id');
     }
 }

@@ -5,20 +5,19 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Guest;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class ReportController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $user = Auth::user();
-        
-        $events = Event::where('client_id', $user->id)
-                       ->withCount('guests')
-                       ->get();
+        // Ambil semua event
+        $events = Event::withCount('guests')->get();
 
-        $selectedEvent = $events->first();
+        // Event yang dipilih
+        $selectedEventId = $request->get('event_id', $events->first()->id ?? null);
+        $selectedEvent = Event::find($selectedEventId);
 
         if ($selectedEvent) {
             $totalGuests = $selectedEvent->guests()->count();
@@ -48,45 +47,5 @@ class ReportController extends Controller
             'attendanceRate',
             'recentAttendance'
         ));
-    }
-
-    public function export(Event $event)
-    {
-        // Pastikan event milik client ini
-        if ($event->client_id !== Auth::id()) {
-            abort(403);
-        }
-
-        $guests = $event->guests;
-
-        $csvFileName = 'laporan_' . str_replace(' ', '_', $event->nama_event) . '_' . date('Y-m-d') . '.csv';
-        
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $csvFileName . '"',
-        ];
-
-        $callback = function() use ($guests) {
-            $file = fopen('php://output', 'w');
-            
-            // Header CSV
-            fputcsv($file, ['No', 'Nama', 'Email', 'No. Kontak', 'Status Kehadiran', 'Waktu Hadir']);
-
-            // Data
-            foreach ($guests as $index => $guest) {
-                fputcsv($file, [
-                    $index + 1,
-                    $guest->nama,
-                    $guest->email,
-                    $guest->nomor_kontak,
-                    $guest->status_kehadiran,
-                    $guest->waktu_scan ? $guest->waktu_scan->format('d/m/Y H:i') : '-'
-                ]);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
     }
 }

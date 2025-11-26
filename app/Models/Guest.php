@@ -9,22 +9,34 @@ class Guest extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'event_id',
+        'nama',
+        'nomor_kontak',
+        'alamat',
+        'qr_code',
+        'status_kehadiran',
+        'waktu_scan',
+    ];
 
     protected $casts = [
         'waktu_scan' => 'datetime',
     ];
 
-    // Relationship dengan Event
+    /**
+     * Relationship dengan Event
+     */
     public function event()
     {
-        return $this->belongsTo(Event::class);
+        return $this->belongsTo(Event::class, 'event_id');
     }
 
-    // Helper methods
+    /**
+     * Helper methods
+     */
     public function hasAttended(): bool
     {
-        return $this->status === 'hadir' || $this->status_kehadiran === 'hadir';
+        return $this->status_kehadiran === 'hadir';
     }
 
     public function getStatusBadgeAttribute(): string

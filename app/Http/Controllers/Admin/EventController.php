@@ -15,7 +15,8 @@ class EventController extends Controller
      */
     public function index()
     {
-        $events = Event::where('user_id', Auth::id())
+        // ✅ Gunakan guard 'admin' dan admin_id
+        $events = Event::where('admin_id', Auth::guard('admin')->id())
                        ->latest()
                        ->paginate(10);
         
@@ -65,8 +66,8 @@ class EventController extends Controller
                 ->withInput();
         }
 
-        // Auto-fill user_id dari user yang login
-        $validated['user_id'] = Auth::id();
+        // ✅ Auto-fill admin_id dari admin yang login (bukan user_id)
+        $validated['admin_id'] = Auth::guard('admin')->id();
 
         // Buat event baru
         Event::create($validated);
@@ -81,8 +82,8 @@ class EventController extends Controller
      */
     public function show(Event $event)
     {
-        // Security: Pastikan event milik user yang login
-        if ($event->user_id !== Auth::id()) {
+        // ✅ Security: Pastikan event milik admin yang login
+        if ($event->admin_id !== Auth::guard('admin')->id()) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -103,8 +104,8 @@ class EventController extends Controller
      */
     public function edit(Event $event)
     {
-        // Security: Pastikan event milik user yang login
-        if ($event->user_id !== Auth::id()) {
+        // ✅ Security: Pastikan event milik admin yang login
+        if ($event->admin_id !== Auth::guard('admin')->id()) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -116,8 +117,8 @@ class EventController extends Controller
      */
     public function update(Request $request, Event $event)
     {
-        // Security: Pastikan event milik user yang login
-        if ($event->user_id !== Auth::id()) {
+        // ✅ Security: Pastikan event milik admin yang login
+        if ($event->admin_id !== Auth::guard('admin')->id()) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -164,8 +165,8 @@ class EventController extends Controller
      */
     public function destroy(Event $event)
     {
-        // Security: Pastikan event milik user yang login
-        if ($event->user_id !== Auth::id()) {
+        // ✅ Security: Pastikan event milik admin yang login
+        if ($event->admin_id !== Auth::guard('admin')->id()) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -185,8 +186,8 @@ class EventController extends Controller
      */
     public function duplicate(Event $event)
     {
-        // Security: Pastikan event milik user yang login
-        if ($event->user_id !== Auth::id()) {
+        // ✅ Security: Pastikan event milik admin yang login
+        if ($event->admin_id !== Auth::guard('admin')->id()) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -206,8 +207,8 @@ class EventController extends Controller
      */
     public function toggleStatus(Event $event)
     {
-        // Security: Pastikan event milik user yang login
-        if ($event->user_id !== Auth::id()) {
+        // ✅ Security: Pastikan event milik admin yang login
+        if ($event->admin_id !== Auth::guard('admin')->id()) {
             abort(403, 'Unauthorized action.');
         }
 

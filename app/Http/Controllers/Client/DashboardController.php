@@ -6,30 +6,43 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Guest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(): View
     {
-        $user = Auth::user();
-
-        // Ambil event yang dimiliki client ini
-        $events = Event::where('client_id', $user->id)->get();
+        // Client bisa lihat SEMUA event yang dibuat oleh Admin (EO)
+        // dengan status aktif atau berlangsung
+        $events = Event::whereIn('status', ['aktif', 'draft', 'berlangsung'])
+                      ->withCount(['guests'])
+                      ->latest()
+                      ->take(10)
+                      ->get();
         
-        $totalEvents = $events->count();
-        $totalGuests = Guest::whereIn('event_id', $events->pluck('id'))->count();
-        $attendedGuests = Guest::whereIn('event_id', $events->pluck('id'))
-                               ->where('status_kehadiran', 'hadir')
-                               ->count();
-
-        $activeEvent = $events->where('status', 'aktif')->first();
+        // Total tamu yang ditambahkan oleh semua user (untuk statistik umum)
+        $totalGuests = Guest::count();
+        
+        // Tamu yang hadir hari ini
+        $todayCheckIns = Guest::where('status_kehadiran', 'hadir')
+                              ->whereDate('waktu_scan', today())
+                              ->count();
+        
+        // Event terbaru
+        $recentEvents = $events->take(5);
+        
+        // Tamu terbaru (global - dari semua event)
+        $recentGuests = Guest::with('event')
+                            ->latest()
+                            ->take(5)
+                            ->get();
 
         return view('client.dashboard', compact(
             'events',
-            'totalEvents',
             'totalGuests',
-            'attendedGuests',
-            'activeEvent'
+            'todayCheckIns',
+            'recentEvents',
+            'recentGuests'
         ));
     }
 }

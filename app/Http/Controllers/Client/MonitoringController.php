@@ -5,20 +5,21 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Guest;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class MonitoringController extends Controller
 {
-    public function index()
+    public function index(Request $request): View
     {
-        $user = Auth::user();
-        
-        $events = Event::where('client_id', $user->id)
-                       ->where('status', 'aktif')
+        // Ambil semua event dengan status aktif
+        $events = Event::where('status', 'aktif')
                        ->with('guests')
                        ->get();
 
-        $selectedEvent = $events->first();
+        // Event yang dipilih (dari request atau default event pertama)
+        $selectedEventId = $request->get('event_id', $events->first()->id ?? null);
+        $selectedEvent = Event::find($selectedEventId);
 
         if ($selectedEvent) {
             $guests = $selectedEvent->guests;
@@ -37,28 +38,5 @@ class MonitoringController extends Controller
             'totalGuests',
             'attendedGuests'
         ));
-    }
-
-    public function realtime()
-    {
-        $user = Auth::user();
-        
-        $event = Event::where('client_id', $user->id)
-                     ->where('status', 'aktif')
-                     ->first();
-
-        if (!$event) {
-            return response()->json(['error' => 'No active event'], 404);
-        }
-
-        $guests = Guest::where('event_id', $event->id)
-                       ->orderBy('updated_at', 'desc')
-                       ->get();
-
-        return response()->json([
-            'total' => $guests->count(),
-            'attended' => $guests->where('status_kehadiran', 'hadir')->count(),
-            'guests' => $guests,
-        ]);
     }
 }

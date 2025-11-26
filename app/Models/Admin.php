@@ -4,20 +4,18 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Notifications\Notifiable;
 
 class Admin extends Authenticatable
 {
-    use HasFactory;
+    use HasFactory, Notifiable;
 
     protected $fillable = [
-        'nama',           // Pastikan ini ada!
-        'alamat',
-        'umur',
-        'jenis_kelamin',
+        'name',
         'email',
-        'username',
-        'password'
+        'password',
+        'company',
+        'is_active',
     ];
 
     protected $hidden = [
@@ -25,12 +23,24 @@ class Admin extends Authenticatable
         'remember_token',
     ];
 
-    protected $casts = [
-        'password' => 'hashed',
-    ];
-
-    public function events(): HasMany
+    protected function casts(): array
     {
-        return $this->hasMany(Event::class);
+        return [
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    /**
+     * ✅ TAMBAHKAN: Relasi ke Events
+     */
+    public function events()
+    {
+        return $this->hasMany(Event::class, 'admin_id');
+    }
+
+    public function isAdmin(): bool
+    {
+        return true;
     }
 }

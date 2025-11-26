@@ -35,7 +35,7 @@ return [
     |
     */
 
-    'guards' => [
+'guards' => [
     'web' => [
         'driver' => 'session',
         'provider' => 'users',
@@ -43,6 +43,14 @@ return [
     'admin' => [
         'driver' => 'session',
         'provider' => 'admins',
+    ],
+    'superadmin' => [
+        'driver' => 'session',
+        'provider' => 'superadmin',
+    ],
+    'client' => [
+        'driver' => 'session',
+        'provider' => 'clients',
     ],
 ],
 
@@ -55,7 +63,16 @@ return [
         'driver' => 'eloquent',
         'model' => App\Models\Admin::class,
     ],
+    'superadmin' => [
+        'driver' => 'eloquent',
+        'model' => App\Models\SuperAdmin::class,
+    ],
+    'clients' => [
+        'driver' => 'eloquent',
+        'model' => App\Models\Client::class,
+    ],
 ],
+
 
 
     /*

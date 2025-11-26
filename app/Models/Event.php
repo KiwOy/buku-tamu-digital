@@ -9,44 +9,48 @@ class Event extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'admin_id',
+        'nama_event',
+        'deskripsi',
+        'lokasi',
+        'waktu_mulai',
+        'waktu_selesai',
+        'status',
+    ];
 
     protected $casts = [
         'waktu_mulai' => 'datetime',
         'waktu_selesai' => 'datetime',
     ];
 
-    // Relationship dengan Admin (backward compatibility)
+    /**
+     * Relationship dengan Admin (Event Organizer)
+     */
     public function admin()
     {
         return $this->belongsTo(Admin::class, 'admin_id');
     }
 
-    // Relationship dengan EO (creator)
-    public function organizer()
-    {
-        return $this->belongsTo(User::class, 'user_id');
-    }
-
-    // Relationship dengan Client (owner)
-    public function client()
-    {
-        return $this->belongsTo(User::class, 'client_id');
-    }
-
-    // Relationship dengan Guests
+    /**
+     * Relationship dengan Guests
+     */
     public function guests()
     {
-        return $this->hasMany(Guest::class);
+        return $this->hasMany(Guest::class, 'event_id');
     }
 
-    // Helper methods
+    /**
+     * Helper methods
+     */
     public function isActive(): bool
     {
         return $this->status === 'aktif';
     }
 
-    // Accessors
+    /**
+     * Accessors
+     */
     public function getTotalGuestsAttribute(): int
     {
         return $this->guests()->count();

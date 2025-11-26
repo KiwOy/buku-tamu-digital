@@ -3,17 +3,45 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Models\Admin;
+use App\Models\Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class UserManagementController extends Controller
 {
     public function index()
     {
-        $users = User::where('role', '!=', 'super_admin')
-                    ->latest()
-                    ->paginate(20);
+        // ✅ Ambil data dari admins (tanpa kolom phone dan address)
+        $admins = Admin::select(
+            'id',
+            'name',
+            'email',
+            'company',
+            'is_active',
+            'created_at',
+            DB::raw("'admin' as type"),
+            DB::raw("'Event Organizer' as role")
+        );
+
+        // ✅ Ambil data dari clients (tanpa kolom phone dan address)
+        $clients = Client::select(
+            'id',
+            'name',
+            'email',
+            'company',
+            'is_active',
+            'created_at',
+            DB::raw("'client' as type"),
+            DB::raw("'Client' as role")
+        );
+
+        // ✅ Union dan pagination otomatis
+        $users = $admins
+            ->union($clients)
+            ->orderBy('created_at', 'desc')
+            ->paginate(20);
 
         return view('superadmin.users.index', compact('users'));
     }
@@ -27,62 +55,82 @@ class UserManagementController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'email' => 'required|email|unique:admins,email|unique:clients,email',
             'password' => 'required|min:8|confirmed',
             'role' => 'required|in:event_organizer,client',
-            'phone' => 'nullable|string|max:20',
             'company' => 'nullable|string|max:255',
-            'address' => 'nullable|string',
         ]);
 
-        User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role' => $validated['role'],
-            'phone' => $validated['phone'] ?? null,
-            'company' => $validated['company'] ?? null,
-            'address' => $validated['address'] ?? null,
-            'is_active' => true,
-        ]);
+        if ($validated['role'] === 'event_organizer') {
+            Admin::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'company' => $validated['company'] ?? null,
+                'is_active' => true,
+            ]);
 
-        return redirect()->route('superadmin.users.index')
-                        ->with('success', 'User berhasil ditambahkan!');
+            return redirect()->route('superadmin.users.index')
+                            ->with('success', 'Event Organizer berhasil ditambahkan!');
+        } elseif ($validated['role'] === 'client') {
+            Client::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'company' => $validated['company'] ?? null,
+                'is_active' => true,
+            ]);
+
+            return redirect()->route('superadmin.users.index')
+                            ->with('success', 'Client berhasil ditambahkan!');
+        }
+
+        return back()->withErrors(['role' => 'Role tidak valid.']);
     }
 
-    public function edit(User $user)
+    public function edit(Request $request, string $id)
     {
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Cannot edit Super Admin');
+        $type = $request->query('type');
+
+        if ($type === 'admin') {
+            $user = Admin::findOrFail($id);
+            $user->role = 'event_organizer';
+            $user->type = 'admin';
+        } elseif ($type === 'client') {
+            $user = Client::findOrFail($id);
+            $user->role = 'client';
+            $user->type = 'client';
+        } else {
+            abort(404, 'User tidak ditemukan');
         }
 
         return view('superadmin.users.edit', compact('user'));
     }
 
-    public function update(Request $request, User $user)
+    public function update(Request $request, string $id)
     {
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Cannot edit Super Admin');
+        $type = $request->input('type');
+
+        if ($type === 'admin') {
+            $user = Admin::findOrFail($id);
+        } elseif ($type === 'client') {
+            $user = Client::findOrFail($id);
+        } else {
+            abort(404, 'User tidak ditemukan');
         }
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
+            'email' => 'required|email|unique:' . ($type === 'admin' ? 'admins' : 'clients') . ',email,' . $user->id,
             'password' => 'nullable|min:8|confirmed',
-            'role' => 'required|in:event_organizer,client',
-            'phone' => 'nullable|string|max:20',
             'company' => 'nullable|string|max:255',
-            'address' => 'nullable|string',
             'is_active' => 'required|boolean',
         ]);
 
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'role' => $validated['role'],
-            'phone' => $validated['phone'] ?? null,
             'company' => $validated['company'] ?? null,
-            'address' => $validated['address'] ?? null,
             'is_active' => $validated['is_active'],
         ];
 
@@ -96,10 +144,16 @@ class UserManagementController extends Controller
                         ->with('success', 'User berhasil diupdate!');
     }
 
-    public function destroy(User $user)
+    public function destroy(Request $request, string $id)
     {
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Cannot delete Super Admin');
+        $type = $request->query('type');
+
+        if ($type === 'admin') {
+            $user = Admin::findOrFail($id);
+        } elseif ($type === 'client') {
+            $user = Client::findOrFail($id);
+        } else {
+            abort(404, 'User tidak ditemukan');
         }
 
         $user->delete();
@@ -108,10 +162,16 @@ class UserManagementController extends Controller
                         ->with('success', 'User berhasil dihapus!');
     }
 
-    public function toggleStatus(User $user)
+    public function toggleStatus(Request $request, string $id)
     {
-        if ($user->isSuperAdmin()) {
-            abort(403, 'Cannot toggle Super Admin status');
+        $type = $request->query('type');
+
+        if ($type === 'admin') {
+            $user = Admin::findOrFail($id);
+        } elseif ($type === 'client') {
+            $user = Client::findOrFail($id);
+        } else {
+            abort(404, 'User tidak ditemukan');
         }
 
         $user->update(['is_active' => !$user->is_active]);

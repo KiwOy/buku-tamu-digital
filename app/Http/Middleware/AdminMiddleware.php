@@ -1,17 +1,33 @@
 <?php
 
-protected function redirectTo(Request $request): ?string
-{
-    if (! $request->expectsJson()) {
-        // Cek prefix URL untuk redirect yang tepat
-        if ($request->is('superadmin/*')) {
-            return route('superadmin.login');
-        }
-        if ($request->is('client/*')) {
-            return route('client.login');
-        }
-        return route('admin.login');
-    }
-    return null;
-}
+namespace App\Http\Middleware;
 
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class AdminMiddleware
+{
+    public function handle(Request $request, Closure $next)
+    {
+        if (!Auth::guard('admin')->check()) {
+            return redirect()->route('admin.login');
+        }
+        $admin = Auth::guard('admin')->user();
+        
+
+        if (!$user->isAdmin()) {
+            Auth::guard('admin')->logout();
+            return redirect()->route('admin.login')
+                             ->with('error', 'Akses ditolak. Anda bukan Event Organizer.');
+        }
+
+        if (!$user->is_active) {
+            Auth::guard('admin')->logout();
+            return redirect()->route('admin.login')
+                             ->with('error', 'Akun Anda telah dinonaktifkan.');
+        }
+
+        return $next($request);
+    }
+}

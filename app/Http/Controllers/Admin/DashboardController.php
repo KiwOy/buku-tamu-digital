@@ -11,36 +11,37 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $userId = Auth::id();
+        // ✅ PERBAIKAN: Gunakan guard 'admin' dan ambil ID admin yang login
+        $adminId = Auth::guard('admin')->id();
 
         // Statistik Events
-        $totalEvents = Event::where('user_id', $userId)->count();
-        $activeEvents = Event::where('user_id', $userId)->where('status', 'aktif')->count();
-        $draftEvents = Event::where('user_id', $userId)->where('status', 'draft')->count();
-        $completedEvents = Event::where('user_id', $userId)->where('status', 'selesai')->count();
+        $totalEvents = Event::where('admin_id', $adminId)->count();
+        $activeEvents = Event::where('admin_id', $adminId)->where('status', 'aktif')->count();
+        $draftEvents = Event::where('admin_id', $adminId)->where('status', 'draft')->count();
+        $completedEvents = Event::where('admin_id', $adminId)->where('status', 'selesai')->count();
 
-        // Total tamu dari semua event user
-        $totalGuests = Guest::whereHas('event', function($query) use ($userId) {
-            $query->where('user_id', $userId);
+        // Total tamu dari semua event admin
+        $totalGuests = Guest::whereHas('event', function($query) use ($adminId) {
+            $query->where('admin_id', $adminId);
         })->count();
 
-        // Check-ins hari ini (pakai created_at atau updated_at)
-        $todayCheckIns = Guest::whereHas('event', function($query) use ($userId) {
-            $query->where('user_id', $userId);
+        // Check-ins hari ini (tamu yang statusnya hadir hari ini)
+        $todayCheckIns = Guest::whereHas('event', function($query) use ($adminId) {
+            $query->where('admin_id', $adminId);
         })
         ->where('status_kehadiran', 'hadir')
-        ->whereDate('updated_at', today()) // UBAH INI dari waktu_hadir
+        ->whereDate('updated_at', today())
         ->count();
 
-        // Event terbaru
-        $recentEvents = Event::where('user_id', $userId)
+        // Event terbaru (5 event terakhir)
+        $recentEvents = Event::where('admin_id', $adminId)
                              ->latest()
                              ->take(5)
                              ->get();
 
-        // Tamu terbaru
-        $recentGuests = Guest::whereHas('event', function($query) use ($userId) {
-            $query->where('user_id', $userId);
+        // Tamu terbaru (5 tamu terakhir)
+        $recentGuests = Guest::whereHas('event', function($query) use ($adminId) {
+            $query->where('admin_id', $adminId);
         })
         ->with('event')
         ->latest()
